@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>一年級中文遊戲：人物與事情</title>
+    
+    <!-- 載入 React 和 Babel (用於解析 JSX) -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 載入 Tailwind CSS (用於樣式) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 自定義樣式 -->
+    <style>
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(5%); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 3s infinite ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        /* 防止 iPad 上雙擊縮放 */
+        body {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body class="bg-indigo-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // 簡單的圖示組件 (使用 Emoji 替代外部圖示庫，確保單檔運作)
+        const Icons = {
+            User: () => <span className="text-5xl">👤</span>,
+            Calendar: () => <span className="text-5xl">📅</span>,
+            CheckCircle: () => <span className="text-6xl">✅</span>,
+            XCircle: () => <span className="text-6xl">❌</span>,
+            RefreshCcw: () => <span className="text-2xl mr-2">🔄</span>,
+            Star: () => <span className="text-6xl text-blue-500">⭐</span>,
+            Trophy: () => <span className="text-6xl text-yellow-500">🏆</span>,
+            ArrowRight: () => <span>➡️</span>
+        };
+
+        const ChineseLearningGame = () => {
+            // 遊戲數據
+            const gameData = [
+                { id: 1, text: "老師", pinyin: "lǎo shī", type: "person", icon: "👩‍🏫" },
+                { id: 2, text: "跑步", pinyin: "pǎo bù", type: "event", icon: "🏃" },
+                { id: 3, text: "醫生", pinyin: "yī shēng", type: "person", icon: "👨‍⚕️" },
+                { id: 4, text: "唱歌", pinyin: "chàng gē", type: "event", icon: "🎤" },
+                { id: 5, text: "爺爺", pinyin: "yé ye", type: "person", icon: "👴" },
+                { id: 6, text: "上學", pinyin: "shàng xué", type: "event", icon: "🏫" },
+                { id: 7, text: "警察", pinyin: "jǐng chá", type: "person", icon: "👮" },
+                { id: 8, text: "睡覺", pinyin: "shuì jiào", type: "event", icon: "💤" },
+                { id: 9, text: "郵差", pinyin: "yóu chāi", type: "person", icon: "📮" },
+                { id: 10, text: "掃地", pinyin: "sǎo dì", type: "event", icon: "🧹" },
+            ];
+
+            // 狀態管理
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showSummary, setShowSummary] = useState(false);
+            const [mistakes, setMistakes] = useState([]);
+            const [feedback, setFeedback] = useState(null);
+            const [isAnswering, setIsAnswering] = useState(false);
+            const [shuffledData, setShuffledData] = useState([]);
+
+            // 初始化
+            useEffect(() => {
+                restartGame();
+            }, []);
+
+            const restartGame = () => {
+                const shuffled = [...gameData].sort(() => Math.random() - 0.5);
+                setShuffledData(shuffled);
+                setCurrentQuestion(0);
+                setScore(0);
+                setMistakes([]);
+                setShowSummary(false);
+                setFeedback(null);
+            };
+
+            // 處理回答
+            const handleAnswer = (selectedType) => {
+                if (isAnswering) return;
+                setIsAnswering(true);
+
+                const currentItem = shuffledData[currentQuestion];
+                const isCorrect = currentItem.type === selectedType;
+
+                if (isCorrect) {
+                    setScore(score + 1);
+                    setFeedback('correct');
+                } else {
+                    setFeedback('wrong');
+                    setMistakes([...mistakes, currentItem]);
+                }
+
+                setTimeout(() => {
+                    setFeedback(null);
+                    setIsAnswering(false);
+                    if (currentQuestion < shuffledData.length - 1) {
+                        setCurrentQuestion(currentQuestion + 1);
+                    } else {
+                        setShowSummary(true);
+                    }
+                }, 1200);
+            };
+
+            if (shuffledData.length === 0) return <div className="p-10 text-center text-2xl font-bold text-gray-600">載入遊戲中...</div>;
+
+            const progressPercentage = ((currentQuestion) / shuffledData.length) * 100;
+
+            // --- 總結頁面 ---
+            if (showSummary) {
+                return (
+                    <div className="min-h-screen bg-blue-50 flex flex-col items-center justify-center p-4 font-sans">
+                        <div className="bg-white rounded-3xl shadow-xl p-6 md:p-8 max-w-2xl w-full text-center border-4 border-blue-200">
+                            <div className="mb-6 flex justify-center">
+                                {score === shuffledData.length ? (
+                                    <div className="bg-yellow-100 p-4 rounded-full animate-bounce">
+                                        <Icons.Trophy />
+                                    </div>
+                                ) : (
+                                    <div className="bg-blue-100 p-4 rounded-full">
+                                        <Icons.Star />
+                                    </div>
+                                )}
+                            </div>
+                            
+                            <h2 className="text-3xl md:text-4xl font-black text-gray-800 mb-2">遊戲結束！</h2>
+                            <p className="text-xl md:text-2xl text-gray-600 mb-8">
+                                你答對了 <span className="text-green-600 font-bold text-3xl">{score}</span> / {shuffledData.length} 題
+                            </p>
+
+                            {mistakes.length > 0 ? (
+                                <div className="bg-red-50 rounded-2xl p-4 md:p-6 mb-8 text-left border-2 border-red-100">
+                                    <h3 className="text-lg md:text-xl font-bold text-red-600 mb-4 flex items-center">
+                                        <Icons.RefreshCcw /> 需要複習的字詞：
+                                    </h3>
+                                    <div className="grid grid-cols-1 gap-3">
+                                        {mistakes.map((item, index) => (
+                                            <div key={index} className="flex items-center bg-white p-3 rounded-xl shadow-sm border border-red-100">
+                                                <span className="text-3xl mr-4">{item.icon}</span>
+                                                <div className="flex-1">
+                                                    <span className="text-xl font-bold text-gray-800">{item.text}</span>
+                                                </div>
+                                                <div className="flex items-center text-blue-600 font-bold bg-blue-50 px-3 py-1 rounded-lg text-sm md:text-base">
+                                                    <span className="mr-1"><Icons.ArrowRight /></span>
+                                                    {item.type === 'person' ? '是人物' : '是事情'}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="bg-green-50 rounded-2xl p-6 mb-8 border-2 border-green-100">
+                                    <p className="text-2xl font-bold text-green-600">太棒了！全對！ 🎉</p>
+                                </div>
+                            )}
+
+                            <button 
+                                onClick={restartGame}
+                                className="w-full bg-blue-500 hover:bg-blue-600 text-white text-2xl font-bold py-4 px-8 rounded-2xl shadow-lg transform transition active:scale-95 flex items-center justify-center"
+                            >
+                                <Icons.RefreshCcw /> 再玩一次
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- 遊戲主畫面 ---
+            const currentItem = shuffledData[currentQuestion];
+
+            return (
+                <div className="min-h-screen bg-indigo-50 flex flex-col items-center p-4 font-sans select-none safe-area-inset-bottom">
+                    {/* 標題欄 */}
+                    <div className="w-full max-w-3xl flex justify-between items-center mb-6 pt-4">
+                        <div className="flex items-center bg-white px-4 py-2 rounded-full shadow-sm">
+                            <span className="text-indigo-600 font-bold mr-2 text-lg">題數:</span>
+                            <span className="text-xl font-black">{currentQuestion + 1}/{shuffledData.length}</span>
+                        </div>
+                        <div className="flex items-center bg-white px-4 py-2 rounded-full shadow-sm">
+                            <span className="text-yellow-500 font-bold mr-2 text-lg">得分:</span>
+                            <span className="text-xl font-black">{score}</span>
+                        </div>
+                    </div>
+
+                    {/* 進度條 */}
+                    <div className="w-full max-w-3xl h-3 bg-gray-200 rounded-full mb-6 md:mb-8 overflow-hidden">
+                        <div 
+                            className="h-full bg-indigo-500 transition-all duration-500 ease-out"
+                            style={{ width: `${progressPercentage}%` }}
+                        ></div>
+                    </div>
+
+                    {/* 題目卡片 */}
+                    <div className="w-full max-w-md aspect-square bg-white rounded-3xl shadow-2xl flex flex-col items-center justify-center mb-6 md:mb-8 relative border-4 border-indigo-100 transform transition-all duration-300">
+                        {/* 回饋覆蓋層 */}
+                        {feedback && (
+                            <div className={`absolute inset-0 rounded-2xl flex flex-col items-center justify-center z-10 bg-opacity-95 animate-fade-in ${feedback === 'correct' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-500'}`}>
+                                {feedback === 'correct' ? (
+                                    <>
+                                        <div className="mb-4 animate-bounce"><Icons.CheckCircle /></div>
+                                        <span className="text-5xl font-black">答對了！</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="mb-4 animate-pulse"><Icons.XCircle /></div>
+                                        <span className="text-5xl font-black">加油！</span>
+                                        <span className="text-2xl mt-4 font-bold bg-white px-4 py-2 rounded-full shadow-sm">
+                                            這是{currentItem.type === 'person' ? '人物' : '事情'}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        <div className="text-9xl mb-6 animate-bounce-slow">{currentItem.icon}</div>
+                        <h1 className="text-7xl font-black text-gray-800 tracking-widest">{currentItem.text}</h1>
+                    </div>
+
+                    {/* 選項按鈕區 */}
+                    <div className="w-full max-w-3xl grid grid-cols-2 gap-4 md:gap-6">
+                        <button
+                            onClick={() => handleAnswer('person')}
+                            disabled={isAnswering}
+                            className="bg-blue-400 hover:bg-blue-500 active:bg-blue-600 text-white rounded-3xl p-4 md:p-6 shadow-xl transform transition active:scale-95 flex flex-col items-center justify-center border-b-8 border-blue-600 h-40 md:h-48"
+                        >
+                            <div className="mb-2"><Icons.User /></div>
+                            <span className="text-3xl md:text-4xl font-bold">人物</span>
+                        </button>
+
+                        <button
+                            onClick={() => handleAnswer('event')}
+                            disabled={isAnswering}
+                            className="bg-orange-400 hover:bg-orange-500 active:bg-orange-600 text-white rounded-3xl p-4 md:p-6 shadow-xl transform transition active:scale-95 flex flex-col items-center justify-center border-b-8 border-orange-600 h-40 md:h-48"
+                        >
+                            <div className="mb-2"><Icons.Calendar /></div>
+                            <span className="text-3xl md:text-4xl font-bold">事情</span>
+                        </button>
+                    </div>
+
+                    {/* 底部說明 */}
+                    <div className="mt-8 text-gray-400 text-sm">
+                        專為一年級設計的中文學習遊戲
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ChineseLearningGame />);
+    </script>
+</body>
+</html>
